@@ -494,7 +494,7 @@ function PosPage() {
                 onPointerUp={() => { if (pressTimer) clearTimeout(pressTimer); }}
                 onPointerLeave={() => { if (pressTimer) clearTimeout(pressTimer); }}
                 onContextMenu={(e) => e.preventDefault()}
-                title={p.name} className={`pos-tile flex flex-col items-center justify-start gap-1 overflow-hidden bg-card p-2 hover:border-primary hover:bg-accent active:scale-95 ${pic ? "pos-tile-picture" : ""}`} 
+                title={p.name} className={`pos-tile relative flex flex-col items-center justify-start gap-1 overflow-hidden bg-card p-2 hover:border-primary hover:bg-accent active:scale-95 ${pic ? "pos-tile-picture" : ""}`} 
               >
                 {p.image ? (
                   <img src={p.image} alt={p.name} className="pos-tile-image" />
