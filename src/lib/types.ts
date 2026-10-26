@@ -29,6 +29,7 @@ export interface Product {
   cartonQty?: number; // عدد القطع داخل الكرتونة
    offerQty?: number; // Piece bundle quantity or kg offer weight
    offerPrice?: number; // Total bundle/weight price, not per-unit price
+  offerOff?: boolean; // Offer paused by admin; values kept for re-enabling
 }
 
 export interface ProductGroup {
