@@ -119,3 +119,10 @@ describe("roundCash — خيار التقريب لأقرب 250", () => {
     expect(roundCash(625, true)).toBe(750);
   });
 });
+
+describe("paused offers", () => {
+  it("uses the regular kg price when the offer is turned off", () => {
+    const p = { id: "t", name: "طماطة", price: 1000, unit: "kg", category: "", stock: 0, active: true, offerQty: 3, offerPrice: 2000, offerOff: true } as Product;
+    expect(lineTotalWithOffer(p, 1.1)).toBeCloseTo(1100);
+  });
+});
