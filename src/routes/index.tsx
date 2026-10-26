@@ -501,7 +501,7 @@ function PosPage() {
                 ) : (
                   p.unit === "kg" && <Scale className="h-5 w-5 text-primary" />
                 )}
-                {!p.offerOff && p.offerQty && p.offerPrice ? <span className="absolute left-1 top-1 rounded-md bg-warning px-1.5 text-xs font-black text-warning-foreground">🏷️ {p.offerQty}←{formatMoney(p.offerPrice)}</span> : null}
+                {!p.offerOff && p.offerQty && p.offerPrice ? <span className="absolute left-1 top-1 rounded-md bg-warning px-1.5 text-xs font-black text-background">🏷️ {p.offerQty}←{formatMoney(p.offerPrice)}</span> : null}
                  <span className={pic ? "pos-tile-name text-xs text-muted-foreground" : "pos-tile-name product-name font-bold text-foreground"}>{p.name}</span>
                 <span className={pic ? "pos-tile-price text-lg font-black text-primary" : "pos-tile-price text-sm text-muted-foreground"}>
                   {p.unit === "kg" && weightedUnitPrice(p) !== p.price
