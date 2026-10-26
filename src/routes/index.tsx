@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-ro
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { PosInvoice } from "@/components/PosInvoice";
+import { OfferDialog } from "@/components/OfferDialog";
 import { missingDeliveryFields } from "@/lib/deliveryFields";
 import { posTileWidth } from "@/lib/posTileSize";
 import { ArrowRight, FolderOpen, Printer, Scale, Trash2, ShoppingBasket, PlayCircle, Pencil, Percent, Package, Layers, Undo2 } from "lucide-react";
@@ -58,6 +59,9 @@ function PosPage() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [products, setProducts] = useState<Product[]>([]);
+  const [offerEdit, setOfferEdit] = useState<Product | null>(null);
+  const [pressTimer, setPressTimer] = useState<ReturnType<typeof setTimeout> | null>(null);
+  const [longPressed, setLongPressed] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState("");
   const [shift, setShift] = useState(getOpenShift());
@@ -485,7 +489,11 @@ function PosPage() {
             {(!settings.useProductGroups || selectedGroup || search ? filtered : []).map((p) => (
               <Button variant="outline"
                 key={p.id}
-                onClick={() => addProduct(p)}
+                onClick={() => { if (longPressed) { setLongPressed(false); return; } addProduct(p); }}
+                onPointerDown={() => { if (user?.role !== "admin") return; setLongPressed(false); setPressTimer(setTimeout(() => { setLongPressed(true); setOfferEdit(p); }, 700)); }}
+                onPointerUp={() => { if (pressTimer) clearTimeout(pressTimer); }}
+                onPointerLeave={() => { if (pressTimer) clearTimeout(pressTimer); }}
+                onContextMenu={(e) => e.preventDefault()}
                 title={p.name} className={`pos-tile flex flex-col items-center justify-start gap-1 overflow-hidden bg-card p-2 hover:border-primary hover:bg-accent active:scale-95 ${pic ? "pos-tile-picture" : ""}`} 
               >
                 {p.image ? (
@@ -493,6 +501,7 @@ function PosPage() {
                 ) : (
                   p.unit === "kg" && <Scale className="h-5 w-5 text-primary" />
                 )}
+                {!p.offerOff && p.offerQty && p.offerPrice ? <span className="absolute left-1 top-1 rounded-md bg-warning px-1.5 text-xs font-black text-warning-foreground">🏷️ {p.offerQty}←{formatMoney(p.offerPrice)}</span> : null}
                  <span className={pic ? "pos-tile-name text-xs text-muted-foreground" : "pos-tile-name product-name font-bold text-foreground"}>{p.name}</span>
                 <span className={pic ? "pos-tile-price text-lg font-black text-primary" : "pos-tile-price text-sm text-muted-foreground"}>
                   {p.unit === "kg" && weightedUnitPrice(p) !== p.price
@@ -505,6 +514,12 @@ function PosPage() {
           </div>
         </div>
 
+        {offerEdit && (
+          <OfferDialog product={offerEdit} onClose={() => setOfferEdit(null)} onSave={(updated) => {
+            const all = products.map((x) => (x.id === updated.id ? updated : x));
+            saveProducts(all); setProducts(all); setOfferEdit(null); toast.success("تم الحفظ");
+          }} />
+        )}
         <PosInvoice
           cart={cart} products={products} settings={settings} discount={discount} fields={deliveryForm}
           onFields={setDeliveryForm} highlight={highlight} heldCount={held.length}

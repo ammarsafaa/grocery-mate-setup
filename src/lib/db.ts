@@ -194,7 +194,7 @@ export function takeHeldCart(id: string): HeldCart | undefined {
 
 /** Proportional kg offer rate; piece offers continue to use whole bundles. */
 export function weightedUnitPrice(p: Product): number {
-  if (p.unit === "kg" && p.offerQty && p.offerPrice && Number.isFinite(p.offerQty) && Number.isFinite(p.offerPrice) && p.offerQty > 0 && p.offerPrice > 0) {
+  if (!p.offerOff && p.unit === "kg" && p.offerQty && p.offerPrice && Number.isFinite(p.offerQty) && Number.isFinite(p.offerPrice) && p.offerQty > 0 && p.offerPrice > 0) {
     return p.offerPrice / p.offerQty;
   }
   return p.price;
@@ -204,7 +204,7 @@ export function weightedUnitPrice(p: Product): number {
 export function lineTotalWithOffer(p: Product, qty: number, price?: number): number {
   if (p.unit === "kg") return qty * weightedUnitPrice(p);
   const unitPrice = price ?? p.price;
-  if (p.unit === "piece" && p.offerQty && p.offerPrice && p.offerQty > 1 && p.offerPrice > 0) {
+  if (!p.offerOff && p.unit === "piece" && p.offerQty && p.offerPrice && p.offerQty > 1 && p.offerPrice > 0) {
     const bundles = Math.floor(qty / p.offerQty);
     const rest = qty - bundles * p.offerQty;
     return bundles * p.offerPrice + rest * unitPrice;
