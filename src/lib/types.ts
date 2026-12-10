@@ -68,6 +68,8 @@ export interface Sale {
   returnedBy?: string;
   /** طلب توصيل: بيانات الزبون وأجور التوصيل (الأجور داخلة ضمن total) */
   delivery?: { name: string; phone: string; address: string; fee: number };
+  /** فاتورة آجل: مكتوبة على زبون ولم تدخل الصندوق */
+  credit?: { customerId: string; customerName: string };
 }
 
 /** فاتورة معلّقة: تبقى محفوظة حتى لو انسد البرنامج */

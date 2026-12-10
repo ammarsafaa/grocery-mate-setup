@@ -315,7 +315,7 @@ export function saveExpenses(items: Expense[]) { write("expenses", items); }
 // ---------- Factory reset ----------
 /** Clears all business data and settings; keeps the license so the device stays activated. */
 export function resetAllData() {
-  for (const k of ["users","products","groups","sales","shifts","suppliers","purchases","supplierPayments","stockMovements","expenses","heldCarts"]) write(k, []);
+  for (const k of ["users","products","groups","sales","shifts","suppliers","purchases","supplierPayments","stockMovements","expenses","heldCarts","customers","customerPayments","cuttings","preorders"]) write(k, []);
   write("settings", {});
   write("receiptDesign:58", null);
   write("receiptDesign:80", null);
@@ -441,6 +441,7 @@ export function exportBackup(): string {
     receipt80: getReceiptDesign(80),
     expenses: getExpenses(),
     heldCarts: getHeldCarts(),
+    ...Object.fromEntries(["customers", "customerPayments", "cuttings", "preorders"].map((k) => [k, read(k, [])])),
     layouts: Object.fromEntries(["receipt:58", "receipt:80", "shift:58", "shift:80"].map((k) => [k, readLayoutRaw(k)]).filter(([, v]) => v)),
   };
   return JSON.stringify(data, null, 2);
@@ -462,6 +463,7 @@ export function importBackup(json: string): boolean {
     if (data.receipt58) write("receiptDesign:58", data.receipt58);
     if (data.expenses) write("expenses", data.expenses);
     if (data.heldCarts) write("heldCarts", data.heldCarts);
+    for (const k of ["customers", "customerPayments", "cuttings", "preorders"]) if (data[k]) write(k, data[k]);
     if (data.receipt80) write("receiptDesign:80", data.receipt80);
     if (data.layouts) for (const [k, v] of Object.entries(data.layouts as Record<string, unknown>)) write(`layout:${k}`, v);
     return true;

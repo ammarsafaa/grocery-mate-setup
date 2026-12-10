@@ -1,4 +1,4 @@
-import { Bike, Printer, ShoppingBasket, Trash2, PauseCircle, Undo2, CreditCard, Minus, Plus } from "lucide-react";
+import { Bike, Printer, ShoppingBasket, Trash2, PauseCircle, Undo2, CreditCard, Minus, Plus, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatMoney, saleTotal } from "@/lib/db";
 import type { CartItem, Product, Settings } from "@/lib/types";
@@ -16,6 +16,8 @@ interface Props {
   onQuantity: (index: number, delta: number) => void;
   onPay: () => void;
   onDelivery: () => void;
+  /** Shown only for the admin: write the invoice on a customer (آجل). */
+  onCredit?: (() => void) | undefined;
   onPrint: () => void;
   onHold: () => void;
   onHeld: () => void;
@@ -23,7 +25,7 @@ interface Props {
   canPrint: boolean;
 }
 
-export function PosInvoice({ cart, products, settings, discount, fields, onFields, highlight, onRemove, onQuantity, onPay, onDelivery, onPrint, onHold, onHeld, heldCount, canPrint }: Props) {
+export function PosInvoice({ cart, products, settings, discount, fields, onFields, highlight, onRemove, onQuantity, onPay, onDelivery, onCredit, onPrint, onHold, onHeld, heldCount, canPrint }: Props) {
   const rounding = settings.cashRounding !== false;
   const total = saleTotal(cart, discount, rounding);
   return (
@@ -61,6 +63,7 @@ export function PosInvoice({ cart, products, settings, discount, fields, onField
         <div className="grid grid-flow-col auto-cols-fr gap-2">
           <Button className="h-16 flex-col gap-1 px-1 short:h-14" onClick={onPay} disabled={!cart.length}><CreditCard />دفع</Button>
           {settings.deliveryEnabled && <Button className="h-16 flex-col gap-1 bg-delivery px-1 text-delivery-foreground hover:bg-delivery/90 short:h-14" onClick={onDelivery} disabled={!cart.length}><Bike />توصيل</Button>}
+          {onCredit && <Button variant="secondary" className="h-16 flex-col gap-1 border-2 border-primary/40 px-1 short:h-14" onClick={onCredit} disabled={!cart.length}><NotebookPen />آجل</Button>}
           <Button variant="secondary" className="h-16 flex-col gap-1 px-1 short:h-14" onClick={onPrint} disabled={!canPrint} title="طباعة آخر فاتورة محفوظة"><Printer />طباعة الفاتورة</Button>
         </div>
       </footer>

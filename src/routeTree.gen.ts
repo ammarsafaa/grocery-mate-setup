@@ -12,10 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as CashboxRouteImport } from './routes/cashbox'
+import { Route as CustomersRouteImport } from './routes/customers'
+import { Route as CuttingRouteImport } from './routes/cutting'
 import { Route as DbSetupRouteImport } from './routes/db-setup'
 import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PreordersRouteImport } from './routes/preorders'
+import { Route as PricesRouteImport } from './routes/prices'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as PurchasesRouteImport } from './routes/purchases'
 import { Route as ReceiptDesignerRouteImport } from './routes/receipt-designer'
@@ -39,6 +43,16 @@ const CashboxRoute = CashboxRouteImport.update({
   path: '/cashbox',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CustomersRoute = CustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CuttingRoute = CuttingRouteImport.update({
+  id: '/cutting',
+  path: '/cutting',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DbSetupRoute = DbSetupRouteImport.update({
   id: '/db-setup',
   path: '/db-setup',
@@ -57,6 +71,16 @@ const InventoryRoute = InventoryRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PreordersRoute = PreordersRouteImport.update({
+  id: '/preorders',
+  path: '/preorders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricesRoute = PricesRouteImport.update({
+  id: '/prices',
+  path: '/prices',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductsRoute = ProductsRouteImport.update({
@@ -99,10 +123,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/cashbox': typeof CashboxRoute
+  '/customers': typeof CustomersRoute
+  '/cutting': typeof CuttingRoute
   '/db-setup': typeof DbSetupRoute
   '/groups': typeof GroupsRoute
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
+  '/preorders': typeof PreordersRoute
+  '/prices': typeof PricesRoute
   '/products': typeof ProductsRoute
   '/purchases': typeof PurchasesRoute
   '/receipt-designer': typeof ReceiptDesignerRoute
@@ -115,10 +143,14 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/cashbox': typeof CashboxRoute
+  '/customers': typeof CustomersRoute
+  '/cutting': typeof CuttingRoute
   '/db-setup': typeof DbSetupRoute
   '/groups': typeof GroupsRoute
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
+  '/preorders': typeof PreordersRoute
+  '/prices': typeof PricesRoute
   '/products': typeof ProductsRoute
   '/purchases': typeof PurchasesRoute
   '/receipt-designer': typeof ReceiptDesignerRoute
@@ -132,10 +164,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/cashbox': typeof CashboxRoute
+  '/customers': typeof CustomersRoute
+  '/cutting': typeof CuttingRoute
   '/db-setup': typeof DbSetupRoute
   '/groups': typeof GroupsRoute
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
+  '/preorders': typeof PreordersRoute
+  '/prices': typeof PricesRoute
   '/products': typeof ProductsRoute
   '/purchases': typeof PurchasesRoute
   '/receipt-designer': typeof ReceiptDesignerRoute
@@ -150,10 +186,14 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/cashbox'
+    | '/customers'
+    | '/cutting'
     | '/db-setup'
     | '/groups'
     | '/inventory'
     | '/login'
+    | '/preorders'
+    | '/prices'
     | '/products'
     | '/purchases'
     | '/receipt-designer'
@@ -166,10 +206,14 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/cashbox'
+    | '/customers'
+    | '/cutting'
     | '/db-setup'
     | '/groups'
     | '/inventory'
     | '/login'
+    | '/preorders'
+    | '/prices'
     | '/products'
     | '/purchases'
     | '/receipt-designer'
@@ -182,10 +226,14 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/cashbox'
+    | '/customers'
+    | '/cutting'
     | '/db-setup'
     | '/groups'
     | '/inventory'
     | '/login'
+    | '/preorders'
+    | '/prices'
     | '/products'
     | '/purchases'
     | '/receipt-designer'
@@ -199,10 +247,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivateRoute: typeof ActivateRoute
   CashboxRoute: typeof CashboxRoute
+  CustomersRoute: typeof CustomersRoute
+  CuttingRoute: typeof CuttingRoute
   DbSetupRoute: typeof DbSetupRoute
   GroupsRoute: typeof GroupsRoute
   InventoryRoute: typeof InventoryRoute
   LoginRoute: typeof LoginRoute
+  PreordersRoute: typeof PreordersRoute
+  PricesRoute: typeof PricesRoute
   ProductsRoute: typeof ProductsRoute
   PurchasesRoute: typeof PurchasesRoute
   ReceiptDesignerRoute: typeof ReceiptDesignerRoute
@@ -235,6 +287,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CashboxRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/customers': {
+      id: '/customers'
+      path: '/customers'
+      fullPath: '/customers'
+      preLoaderRoute: typeof CustomersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cutting': {
+      id: '/cutting'
+      path: '/cutting'
+      fullPath: '/cutting'
+      preLoaderRoute: typeof CuttingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/db-setup': {
       id: '/db-setup'
       path: '/db-setup'
@@ -261,6 +327,20 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/preorders': {
+      id: '/preorders'
+      path: '/preorders'
+      fullPath: '/preorders'
+      preLoaderRoute: typeof PreordersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prices': {
+      id: '/prices'
+      path: '/prices'
+      fullPath: '/prices'
+      preLoaderRoute: typeof PricesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/products': {
@@ -319,10 +399,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivateRoute: ActivateRoute,
   CashboxRoute: CashboxRoute,
+  CustomersRoute: CustomersRoute,
+  CuttingRoute: CuttingRoute,
   DbSetupRoute: DbSetupRoute,
   GroupsRoute: GroupsRoute,
   InventoryRoute: InventoryRoute,
   LoginRoute: LoginRoute,
+  PreordersRoute: PreordersRoute,
+  PricesRoute: PricesRoute,
   ProductsRoute: ProductsRoute,
   PurchasesRoute: PurchasesRoute,
   ReceiptDesignerRoute: ReceiptDesignerRoute,

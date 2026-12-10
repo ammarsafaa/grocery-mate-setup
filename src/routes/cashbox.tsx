@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/AppLayout";
 import { formatMoney, getExpenses, getSales, saveExpenses, uid } from "@/lib/db";
 import type { Expense, Sale } from "@/lib/types";
+import { cashIn, getCustomerPayments } from "@/lib/butcher";
 
 export const Route = createFileRoute("/cashbox")({
   head: () => ({
@@ -44,15 +45,18 @@ function CashboxPage() {
 
   const pSales = useMemo(() => sales.filter((s) => inPeriod(s.createdAt, period)), [sales, period]);
   const pExp = useMemo(() => expenses.filter((e) => inPeriod(e.createdAt, period)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [expenses, period]);
-  const salesTotal = pSales.reduce((a, s) => a + s.total, 0);
+  // Credit (آجل) sales stay out of the drawer until paid; debt payments come in as cash.
+  const pPays = useMemo(() => getCustomerPayments().filter((p) => inPeriod(p.createdAt, period)), [period, sales]);
+  const salesTotal = cashIn(pSales, pPays);
   const expTotal = pExp.reduce((a, e) => a + e.amount, 0);
 
   const days = useMemo(() => {
     const map = new Map<string, { sales: number; exp: number }>();
-    for (const s of pSales) { const k = s.createdAt.slice(0, 10); const v = map.get(k) ?? { sales: 0, exp: 0 }; v.sales += s.total; map.set(k, v); }
+    for (const s of pSales) { if (s.returnedAt || s.credit) continue; const k = s.createdAt.slice(0, 10); const v = map.get(k) ?? { sales: 0, exp: 0 }; v.sales += s.total; map.set(k, v); }
+    for (const p of pPays) { const k = p.createdAt.slice(0, 10); const v = map.get(k) ?? { sales: 0, exp: 0 }; v.sales += p.amount; map.set(k, v); }
     for (const e of pExp) { const k = e.createdAt.slice(0, 10); const v = map.get(k) ?? { sales: 0, exp: 0 }; v.exp += e.amount; map.set(k, v); }
     return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-  }, [pSales, pExp]);
+  }, [pSales, pExp, pPays]);
 
   if (!ready || !user || user.role !== "admin") return null;
 

@@ -30,3 +30,4 @@
 - POS displays pre-rounding and settlement amounts using saleTotal with rounding off/on respectively, so visible figures share the existing discount and nonnegative-total rules without changing posting logic.
 - POS invoice presentation lives in PosInvoice; the sale route owns cart and posting state so inline delivery and table controls reuse existing pricing and stock posting.
 - Delivery field validation is shared through deliveryFields and tested independently so optional-field settings behave consistently without duplicating required-field rules.
+- Butcher features (customer credit, cutting/waste, pre-orders) live in src/lib/butcher.ts as synced local collections; credit sales are excluded from drawer cash via cashIn() so cashbox and shift reports agree.

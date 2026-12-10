@@ -36,6 +36,8 @@ import {
   weightedUnitPrice,
 } from "@/lib/db";
 import { speakArabic } from "@/lib/image";
+import { customerBalance, getCustomerPayments, getCustomers, getPreorders, saveCustomers, savePreorders, type Customer } from "@/lib/butcher";
+import { readMeta, writeMeta, getSales } from "@/lib/db";
 import { buildReceiptHtml } from "@/lib/receipt";
 import { buildShiftReportHtml, closeShift as doCloseShift, printHtml } from "@/lib/shiftReport";
 import type { CartItem, Product, ProductGroup, Sale } from "@/lib/types";
@@ -114,6 +116,28 @@ function PosPage() {
     return () => clearTimeout(timer);
   }, [highlight, cart]);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const [creditOpen, setCreditOpen] = useState(false);
+  const [creditQuery, setCreditQuery] = useState("");
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  // Pre-order handed over from the orders page: load its items into the cart once.
+  useEffect(() => {
+    const id = readMeta<string | null>("loadPreorder", null);
+    if (!id) return;
+    writeMeta("loadPreorder", null);
+    const order = getPreorders().find((o) => o.id === id);
+    if (!order) return;
+    const all = getProducts();
+    const lines: CartItem[] = [];
+    for (const it of order.items) {
+      const p = all.find((x) => x.id === it.productId);
+      if (!p) continue;
+      const price = it.unit === "kg" ? weightedUnitPrice(p) : p.price;
+      lines.push({ productId: p.id, name: p.name, unit: p.unit, price, qty: it.qty, total: lineTotalWithOffer(p, it.qty) });
+    }
+    setCart(lines);
+    savePreorders(getPreorders().map((o) => (o.id === id ? { ...o, status: "done" } : o)));
+    toast.success(`انحمل طلب ${order.customerName} — زِن المواد وكمّل البيع`);
+  }, []);
   const [deliveryForm, setDeliveryForm] = useState({ name: "", phone: "", address: "" });
   const [held, setHeld] = useState(getHeldCarts());
   const [heldOpen, setHeldOpen] = useState(false);
@@ -296,7 +320,7 @@ function PosPage() {
     setWeightModal(null);
   };
 
-  const checkout = async (paidAmount?: number, delivery?: Sale["delivery"]) => {
+  const checkout = async (paidAmount?: number, delivery?: Sale["delivery"], credit?: Sale["credit"]) => {
     if (!user || !shift || cart.length === 0) return;
     const fee = delivery ? Math.max(0, settings.deliveryFee ?? 0) : 0;
     const finalTotal = delivery ? saleTotalWithDelivery(cart, discount, roundingEnabled, fee) : total;
@@ -314,6 +338,7 @@ function PosPage() {
       terminal: currentTerminal(),
       ...(discount > 0 ? { discount } : {}),
       ...(delivery ? { delivery: { ...delivery, fee } } : {}),
+      ...(credit ? { credit, paid: 0, change: 0 } : {}),
     };
     addSale(sale);
     setLastSale(sale);
@@ -536,6 +561,7 @@ function PosPage() {
           }}
           onPay={() => { if (pic) { setPaidDraft(0); setPayOpen(true); if (settings.speakTotals) speakArabic(`المبلغ ${total} دينار`); } else checkout(); }}
           onDelivery={() => setDeliveryOpen(true)}
+          onCredit={user?.role === "admin" ? () => { setCustomers(getCustomers().filter((c) => c.active)); setCreditQuery(""); setCreditOpen(true); } : undefined}
           canPrint={cart.length === 0 && lastSale !== null}
           onPrint={async () => {
             if (cart.length > 0) { toast.error("احفظ الفاتورة بالدفع أو التوصيل قبل طباعتها"); return; }
@@ -545,6 +571,34 @@ function PosPage() {
           onHeld={() => { setHeld(getHeldCarts()); setHeldOpen(true); }}
         />
       </div>
+
+      {creditOpen && (() => {
+        const q = creditQuery.trim();
+        const sales = getSales(); const pays = getCustomerPayments();
+        const list = customers.filter((c) => !q || c.name.includes(q) || (c.phone ?? "").includes(q));
+        const pick = (c: Customer) => { setCreditOpen(false); checkout(undefined, undefined, { customerId: c.id, customerName: c.name }); };
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4">
+            <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-border bg-card p-5">
+              <h3 className="mb-3 text-xl font-bold">بيع آجل — اختر الزبون</h3>
+              <input autoFocus value={creditQuery} onChange={(e) => setCreditQuery(e.target.value)} placeholder="اسم الزبون أو رقمه" className="mb-3 h-12 rounded-lg border border-input bg-background px-3 text-lg" />
+              <div className="min-h-0 flex-1 space-y-2 overflow-auto">
+                {list.map((c) => (
+                  <button key={c.id} onClick={() => pick(c)} className="flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-secondary p-3 text-right hover:border-primary">
+                    <span className="min-w-0"><span className="block truncate text-lg font-bold">{c.name}</span>{c.phone && <span dir="ltr" className="text-sm text-muted-foreground">{c.phone}</span>}</span>
+                    <span dir="ltr" className="shrink-0 font-bold text-destructive">{formatMoney(customerBalance(c.id, sales, pays))}</span>
+                  </button>
+                ))}
+                {!list.length && <p className="py-4 text-center text-muted-foreground">ماكو زبون بهذا الاسم</p>}
+              </div>
+              <div className="mt-3 flex gap-2">
+                <Button className="h-12 flex-1" disabled={!q} onClick={() => { const c: Customer = { id: uid(), name: q, active: true, createdAt: new Date().toISOString() }; saveCustomers([...getCustomers(), c]); pick(c); }}>زبون جديد «{q || "…"}» واكتب عليه</Button>
+                <Button variant="outline" className="h-12" onClick={() => setCreditOpen(false)}>رجوع</Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {deliveryOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4">

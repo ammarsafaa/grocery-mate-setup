@@ -1,5 +1,6 @@
 import { formatMoney, getReceiptDesign, getSettings, readLayoutRaw, writeLayoutRaw } from "./db";
 import type { ReceiptDesign, Sale, Shift } from "./types";
+import { getCustomerPayments, wasteSummary } from "./butcher";
 
 /** Visual print layout: every element has a position/width in millimetres inside the printable area. */
 export type LayoutKind = "receipt" | "shift";
@@ -69,9 +70,9 @@ export function receiptContent(sale: Sale, design: ReceiptDesign = getReceiptDes
       case "contact": return `${esc(design.address)}${design.address && design.phone ? "<br>" : ""}${esc(design.phone)}`;
       case "invoice": return `${sale.delivery ? "فاتورة توصيل رقم: " : "فاتورة رقم: "}${sale.terminal ? `${sale.terminal}-${sale.number}` : sale.number}`;
       case "date": return new Date(sale.createdAt).toLocaleString("en-GB");
-      case "cashier": return `الكاشير: ${esc(sale.userName)}` + (sale.delivery ? `<br><b>توصيل إلى:</b> ${esc(sale.delivery.name)}<br><b>الهاتف:</b> ${esc(sale.delivery.phone)}<br><b>العنوان:</b> ${esc(sale.delivery.address)}` : "");
+      case "cashier": return `الكاشير: ${esc(sale.userName)}` + (sale.delivery ? `<br><b>توصيل إلى:</b> ${esc(sale.delivery.name)}<br><b>الهاتف:</b> ${esc(sale.delivery.phone)}<br><b>العنوان:</b> ${esc(sale.delivery.address)}` : "") + (sale.credit ? `<br><b>آجل على:</b> ${esc(sale.credit.customerName)}` : "");
       case "items": return `<table class="${tb}"><thead><tr><th>المنتج</th><th>الكمية/الوزن</th><th>سعر الوحدة</th><th>المبلغ</th></tr></thead><tbody>${sale.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${i.unit === "kg" ? `${i.qty.toFixed(3)} كغم` : `${i.qty} قطعة`}</td><td>${n(i.price)}${i.unit === "kg" ? "/كغم" : ""}</td><td>${n(i.total)}</td></tr>`).join("")}</tbody></table>`;
-      case "totals": { const fee = sale.delivery?.fee ?? 0; const itemsPart = sale.total - fee; return (sale.discount ? line("الإجمالي قبل الخصم", formatMoney(itemsPart + sale.discount, st.currency)) + line("الخصم", formatMoney(sale.discount, st.currency)) : "") + (fee > 0 ? line("مجموع المواد", formatMoney(itemsPart, st.currency)) + line("أجور التوصيل", formatMoney(fee, st.currency)) : "") + line("الإجمالي", formatMoney(sale.total, st.currency)) + (sale.paid !== undefined ? line("المدفوع", formatMoney(sale.paid, st.currency)) + line("الباقي", formatMoney(sale.change ?? 0, st.currency)) : ""); }
+      case "totals": { const fee = sale.delivery?.fee ?? 0; const itemsPart = sale.total - fee; return (sale.discount ? line("الإجمالي قبل الخصم", formatMoney(itemsPart + sale.discount, st.currency)) + line("الخصم", formatMoney(sale.discount, st.currency)) : "") + (fee > 0 ? line("مجموع المواد", formatMoney(itemsPart, st.currency)) + line("أجور التوصيل", formatMoney(fee, st.currency)) : "") + line("الإجمالي", formatMoney(sale.total, st.currency)) + (sale.credit ? line("طريقة الدفع", "آجل") : "") + (sale.paid !== undefined && !sale.credit ? line("المدفوع", formatMoney(sale.paid, st.currency)) + line("الباقي", formatMoney(sale.change ?? 0, st.currency)) : ""); }
       case "footer": return esc(design.footer);
       default: return "";
     }
@@ -88,7 +89,12 @@ export function summarize(sales: Sale[]) {
 
 export function shiftContent(shift: Shift, sales: Sale[]): ContentFn {
   const st = getSettings(); const r = summarize(sales);
-  const expected = shift.openingCash + r.total; const diff = (shift.closingCash ?? 0) - expected;
+  const live = sales.filter((x) => !x.returnedAt);
+  const creditTotal = live.filter((x) => x.credit).reduce((a, x) => a + x.total, 0);
+  const end = shift.closedAt ?? new Date().toISOString();
+  const debtPaid = getCustomerPayments().filter((p) => p.shiftId === shift.id || (!p.shiftId && p.createdAt >= shift.openedAt && p.createdAt <= end)).reduce((a, p) => a + p.amount, 0);
+  const waste = wasteSummary(shift.openedAt, end);
+  const expected = shift.openingCash + r.total - creditTotal + debtPaid; const diff = (shift.closingCash ?? 0) - expected;
   const money = (v: number) => `${n(v)} ${st.currency}`.trim();
   const t = (iso?: string) => (iso ? new Date(iso).toLocaleString("en-GB") : "—");
   return (id, l) => {
@@ -98,8 +104,8 @@ export function shiftContent(shift: Shift, sales: Sale[]): ContentFn {
       case "info": return `<b>معلومات الوردية</b>${line("الكاشير", esc(shift.userName))}${line("الفتح", t(shift.openedAt))}${line("الغلق", t(shift.closedAt))}${line("أول فاتورة", t(r.first))}${line("آخر فاتورة", t(r.last))}`;
       case "summary": return `<b>ملخص المبيعات</b>${line("عدد الفواتير", n(r.count))}${line("متوسط الفاتورة", money(r.avg))}${line("أكبر فاتورة", money(r.max))}${line("عدد الأصناف المختلفة", n(r.products.length))}${line("القطع المباعة", n(r.pieces))}${line("الوزن المباع", `${r.kg.toFixed(3)} كغم`)}`;
       case "products": return `<b>المنتجات المباعة (من الأكثر إلى الأقل)</b><table class="${l.tableBorders ? "pl-bordered" : ""}"><thead><tr><th style="width:9%">#</th><th>المنتج</th><th>الكمية/الوزن</th><th>المبلغ</th></tr></thead><tbody>${r.products.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${p.unit === "kg" ? `${p.qty.toFixed(3)} كغم` : `${n(p.qty)} قطعة`}</td><td>${n(p.total)}</td></tr>`).join("") || `<tr><td colspan="4" style="text-align:center">لا توجد مبيعات</td></tr>`}</tbody></table>`;
-      case "cashbox": return `<b>الصندوق</b>${line("نقد الافتتاح", money(shift.openingCash))}${line("المبيعات النقدية", money(r.total))}${line("المتوقع في الصندوق", money(expected))}${line("الموجود فعلياً", money(shift.closingCash ?? 0))}${line(diff >= 0 ? "زيادة" : "عجز", money(Math.abs(diff)))}`;
-      case "final": return line("المبلغ النهائي للمبيعات", money(r.total));
+      case "cashbox": return `<b>الصندوق</b>${line("نقد الافتتاح", money(shift.openingCash))}${line("المبيعات النقدية", money(r.total - creditTotal))}${creditTotal ? line("بيع آجل (ما دخل الصندوق)", money(creditTotal)) : ""}${debtPaid ? line("تسديد ديون", money(debtPaid)) : ""}${line("المتوقع في الصندوق", money(expected))}${line("الموجود فعلياً", money(shift.closingCash ?? 0))}${line(diff >= 0 ? "زيادة" : "عجز", money(Math.abs(diff)))}`;
+      case "final": return line("المبلغ النهائي للمبيعات", money(r.total)) + (waste.length ? `<b>الهالك</b>${waste.map((w) => line(`${esc(w.reason)} ${w.kg.toFixed(3)} كغم`, money(w.value))).join("")}` : "");
       case "signature": return "توقيع الكاشير: ..................";
       default: return "";
     }

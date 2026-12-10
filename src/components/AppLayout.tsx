@@ -18,6 +18,10 @@ import {
   ReceiptText,
   Wallet,
   Menu,
+  Users,
+  Beef,
+  ClipboardList,
+  Tags,
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -32,6 +36,10 @@ const NAV = [
   { to: "/groups", label: "المجموعات", icon: FolderTree, admin: true },
   { to: "/purchases", label: "المشتريات", icon: Truck, admin: true },
   { to: "/inventory", label: "المخزون", icon: Boxes, admin: true },
+  { to: "/customers", label: "الزبائن والآجل", icon: Users, admin: true },
+  { to: "/cutting", label: "التقطيع والهالك", icon: Beef, admin: true },
+  { to: "/preorders", label: "الطلبات المسبقة", icon: ClipboardList },
+  { to: "/prices", label: "تسعيرة اليوم", icon: Tags, admin: true },
   { to: "/shifts", label: "الورديات", icon: Clock },
   { to: "/cashbox", label: "الصندوق والمصاريف", icon: Wallet, admin: true },
   { to: "/reports", label: "التقارير", icon: BarChart3 },

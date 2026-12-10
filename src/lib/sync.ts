@@ -7,7 +7,7 @@
 import { native, type SqlConfig } from "./native";
 import { getSettings, readCollection, writeCollection, readMeta, writeMeta } from "./db";
 
-const COLLECTIONS = ["products", "groups", "users", "suppliers", "sales", "stockMovements", "shifts", "expenses", "purchases", "supplierPayments"] as const;
+const COLLECTIONS = ["products", "groups", "users", "suppliers", "sales", "stockMovements", "shifts", "expenses", "purchases", "supplierPayments", "customers", "customerPayments", "cuttings", "preorders"] as const;
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Rec = { id: string; stock?: number; [k: string]: any };
 type Row = Record<string, any> & { ver?: any; collection?: any; id?: any; deleted?: any; data?: any; product_id?: any; stock?: any };
